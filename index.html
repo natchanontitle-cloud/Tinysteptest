@@ -506,12 +506,14 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
   nav.tabbar{
     position:fixed;bottom:0;left:0;right:0;z-index:40;
     background:white;border-top:1px solid var(--line);
-    display:flex;justify-content:space-around;padding:8px 4px 10px;
+    display:grid;grid-template-columns:repeat(6,minmax(0,1fr));padding:6px 2px calc(8px + env(safe-area-inset-bottom));
   }
   nav.tabbar button{
-    background:none;border:none;flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;
-    font-size:11px;color:#9AA9B4;font-weight:600;padding:4px;
+    background:none;border:none;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:3px;
+    font-size:11px;line-height:1.2;color:#9AA9B4;font-weight:600;padding:4px 2px;border-radius:12px;
   }
+  nav.tabbar button span:last-child{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  nav.tabbar button.active{background:var(--sky);}
   nav.tabbar button .ic{font-size:20px;}
   nav.tabbar button.active{color:var(--primary);}
   nav.tabbar button.active .ic{transform:translateY(-2px);}
@@ -647,7 +649,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
     #appMain{flex:1;min-width:0;}
     nav.tabbar{
       position:sticky;top:0;bottom:auto;border-top:none;border-bottom:1px solid var(--line);
-      justify-content:center;gap:6px;padding:10px 0;
+      display:flex;justify-content:center;gap:6px;padding:10px 0;
     }
     nav.tabbar button{flex:none;flex-direction:row;padding:8px 18px;border-radius:20px;gap:6px;}
     nav.tabbar button.active{background:var(--sky);}
@@ -1014,6 +1016,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
       <canvas id="onpageChartCanvas" width="320" height="280" style="max-width:100%;"></canvas>
       <div id="onpageChartLegend" style="text-align:left;margin-top:10px;"></div>
     </div>
+    <div class="info-block" id="tskDevBlock" style="margin-bottom:16px;display:none;"></div>
     <div class="info-block" id="resultAdviceBlock" style="margin-bottom:16px;">
       <h4 data-t="resultAdviceH">คำแนะนำถัดไปสำหรับคุณ</h4>
       <ul id="resultAdviceList"></ul>
@@ -1092,7 +1095,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
 const UI = {
   th: {
     brandName:"Tiny Steps Kids", brandSub:"แบบประเมินพัฒนาการเบื้องต้น",
-    navHome:"หน้าแรก", navAdhd:"ADHD", navAutism:"ออทิสติก", navAttach:"Attachment", navDev:"พัฒนาการ", navCog:"EF/ความคิด",
+    navHome:"หน้าแรก", navAdhd:"ADHD", navAutism:"ออทิสติก", navAttach:"ผูกพัน", navDev:"พัฒนาการ", navCog:"EF",
     modeConcern:"สอบถามจากความกังวล", modeLibrary:"คลังรวมแบบประเมิน",
     concernTitle:"มีเรื่องอะไรที่กังวลเกี่ยวกับลูกบ้าง?",
     concernDesc:"เลือกได้สูงสุด 3 ข้อ ระบบจะแนะนำแบบประเมินที่เหมาะกับสิ่งที่คุณกังวลให้เอง ไม่ต้องรู้จักชื่อแบบประเมินมาก่อน",
@@ -1324,7 +1327,7 @@ const UI = {
   },
   en: {
     brandName:"Tiny Steps Kids", brandSub:"Early Developmental Screening",
-    navHome:"Home", navAdhd:"ADHD", navAutism:"Autism", navAttach:"Attachment", navDev:"Development", navCog:"EF/Cognitive",
+    navHome:"Home", navAdhd:"ADHD", navAutism:"Autism", navAttach:"Bonding", navDev:"Growth", navCog:"EF",
     modeConcern:"Ask by Concern", modeLibrary:"Assessment Library",
     concernTitle:"What are you concerned about with your child?",
     concernDesc:"Choose up to 3. We'll recommend the right assessments based on what you're concerned about — no need to know any test names beforehand.",
@@ -2646,7 +2649,58 @@ document.getElementById('btnOverviewHome').onclick = ()=>{
   showView('home');
 };
 
+/* ================= TINY STEP KIDS HANDOFF (skill summary only) =================
+   Passes ONLY a 6-axis skill summary (FM EF LG LN CR SE, 0-100) to the worksheet/toy app.
+   Screening results (ADHD, autism, attachment, parent mental health, family) never leave this page. */
+const TSK_APP='https://natchanontitle-cloud.github.io/Tinystep-toy/'; // URL ของแอปแบบฝึกหัดเมื่อขึ้นเว็บจริง
+function tskDevScores(){
+  const r=lastResult; if(!r||!r.chart||!r.chart.domains) return null;
+  const v=r.chart.domains.map(d=>d.value), P=x=>Math.round(Math.max(0,Math.min(1,x))*100);
+  const o={FM:null,EF:null,LG:null,LN:null,CR:null,SE:null};
+  if(r.testId==='devmilestone' && instrumentVariant==='dspm'){ o.FM=P(v[1]); o.LN=P((v[2]+v[3])/2); o.SE=P(v[4]); }
+  else if(r.testId==='devmilestone' && instrumentVariant==='asq3'){ o.LN=P(v[0]); o.FM=P(v[2]); o.LG=P(v[3]); o.SE=P(v[4]); }
+  else if(r.testId==='cogfunction'){ o.EF=P(1-v.reduce((a,b)=>a+b,0)/v.length); }
+  else if(r.testId==='sdq'){ o.SE=P((v[4]+(1-v[3]))/2); }
+  else return null;
+  return o;
+}
+function tskDevBox(){
+  const el=document.getElementById('tskDevBlock'); if(!el) return;
+  const o=tskDevScores(); if(!o){ el.style.display='none'; return; }
+  const src=lastResult.testId==='sdq'?'sdq':instrumentVariant;
+  const code='TSKD1.'+src+'.'+['FM','EF','LG','LN','CR','SE'].map(k=>o[k]==null?'x':o[k]).join('-');
+  try{const h=JSON.parse(localStorage.getItem('tsk-hub')||'{}');h.v=1;h.dev=h.dev||{};h.dev[src]={code,at:Date.now()};localStorage.setItem('tsk-hub',JSON.stringify(h));}catch(e){}
+  const th=lang==='th';
+  el.innerHTML=`<h4 style="margin:0 0 6px">${th?'🧩 ใบงานและของเล่นที่ช่วยต่อยอด':'🧩 Worksheets and toys to build on this'}</h4>
+  <p style="font-size:13px;margin:0 0 8px;color:#3C4A54">${th?'คัดลอกรหัสนี้ไปวางในแอปแบบฝึกหัด Tiny Step Kids รหัสมีแค่คะแนนทักษะ ไม่มีชื่อน้องและไม่มีผลคัดกรองอื่น':'Copy this code into the Tiny Step Kids worksheet app. It holds skill scores only, no name and no screening results.'}</p>
+  <input type="text" readonly value="${code}" onclick="this.select();navigator.clipboard&&navigator.clipboard.writeText(this.value)" style="width:100%;box-sizing:border-box;font:700 15px monospace;padding:10px;border-radius:10px;border:1px solid #cfe3ee">
+  ${TSK_APP?`<p style="margin:10px 0 0"><a class="btn" href="${TSK_APP}#dev=${code}" target="_blank" rel="noopener">${th?'เปิดแอปแบบฝึกหัด':'Open the worksheet app'}</a></p>`:''}`;
+  el.style.display='block';
+  tskGifts(o);
+}
+/* ---------- Gift ideas by age + skill gaps (sample list until the real SKU sheet is connected) ---------- */
+const TSK_TOYS=[{n:['ชุดสัมผัสเบบี้','Baby touch and feel set'],a:0,b:2,p:690,sk:[4,2,1,3,2,4]},{n:['ชุดซ้อนถ้วยและเขย่า','Stack and shake set'],a:0.5,b:3,p:490,sk:[5,3,3,1,2,2]},{n:['ชุดหนังสือผ้าและเพลง','Cloth book and songs set'],a:0,b:3,p:590,sk:[2,2,1,5,3,4]},{n:['ชุดมือน้อยคล่องแคล่ว','Busy hands set'],a:2,b:5,p:590,sk:[5,3,2,1,3,1]},{n:['ชุดนักสร้างตัวน้อย','Little builder set'],a:3,b:6,p:890,sk:[4,3,5,1,4,2]},{n:['ชุดนักเล่าเรื่อง','Storyteller set'],a:3,b:7,p:690,sk:[2,3,2,5,4,4]},{n:['ชุดคุณหมอน้อย','Little doctor set'],a:3,b:7,p:750,sk:[4,3,2,4,3,5]},{n:['ชุดรอบด้าน All-Around','All-Around set'],a:3,b:8,p:1490,sk:[4,4,4,4,4,4]},{n:['ชุดเกมกระดานครอบครัว','Family board game set'],a:5,b:10,p:990,sk:[2,5,4,3,2,5]},{n:['ชุดสีน้ำและสเก็ตช์','Watercolour & sketch set'],a:6,b:16,p:850,sk:[5,3,1,2,5,3]},{n:['หุ่นยนต์เขียนโค้ด','Coding robot'],a:8,b:14,p:2490,sk:[3,5,5,2,4,2]},{n:['ชุดทดลองวิทยาศาสตร์','Science lab kit'],a:8,b:14,p:1290,sk:[4,5,4,3,3,2]},{n:['ชุดโมเดลสถาปัตย์','Architecture model kit'],a:10,b:16,p:1590,sk:[5,4,5,1,5,1]},{n:['บอร์ดเกมวางแผน','Strategy board game'],a:10,b:16,p:1190,sk:[1,5,5,3,2,4]},{n:['ชุดทำหนังสั้น','Short film kit'],a:11,b:16,p:1890,sk:[2,4,2,5,5,5]}];
+const TSK_SHOP='https://line.me/ti/p/gGR4BdBC1w';
+function tskAgeGuess(){const r=lastResult;if(r.testId==='devmilestone')return [0.5,2,4][ageIdx]??3;if(r.testId==='cogfunction')return [3.5,9][ageIdx]??5;return 8;}
+function tskGifts(o){
+  const el=document.getElementById('tskDevBlock');const th=lang==='th';
+  const box=document.createElement('div');box.id='tskGift';box.style.marginTop='14px';el.appendChild(box);
+  const ages=[...Array(17).keys()];let age=Math.round(tskAgeGuess());
+  const draw=()=>{
+    const ks=['FM','EF','LG','LN','CR','SE'],w=ks.map(k=>o[k]==null?0.5:0.25+0.75*(100-o[k])/100);
+    const fit=TSK_TOYS.filter(t=>age>=t.a&&age<=t.b).map(t=>({t,sc:t.sk.reduce((a,v,i)=>a+v*w[i],0)/w.reduce((a,b)=>a+b,0)})).sort((a,b)=>b.sc-a.sc).slice(0,3);
+    const top=t=>ks.map((k,i)=>[k,t.sk[i]*w[i]]).sort((a,b)=>b[1]-a[1]).slice(0,2).map(x=>x[0]).join(' + ');
+    box.innerHTML=`<h4 style="margin:0 0 6px">🎁 ${th?'ของขวัญที่เหมาะกับวัยและช่วยด้านที่ควรเสริม':'Gift ideas for this age that build what needs support'}</h4>
+    <label style="font-size:13px;color:#3C4A54">${th?'อายุลูก':'Child age'} <select id="tskAge" style="font:inherit;padding:4px 8px;border-radius:8px">${ages.map(a=>`<option value="${a}"${a===age?' selected':''}>${a===0?(th?'ต่ำกว่า 1 ปี':'Under 1'):a+(th?' ปี':' yr')}</option>`).join('')}</select></label>
+    <div style="display:grid;gap:8px;margin-top:10px">${fit.map(({t})=>`<div style="border:1px solid #cfe3ee;border-radius:12px;padding:10px 12px;background:#fff"><b>${t.n[th?0:1]}</b><div style="font-size:12.5px;color:#3C4A54">${th?'อายุ':'Ages'} ${t.a}–${t.b} · ${th?'เสริม':'Builds'} ${top(t)} · ${t.p.toLocaleString()} ${th?'บาท':'THB'}</div></div>`).join('')||`<p style="font-size:13px">${th?'ยังไม่มีของเล่นสำหรับวัยนี้ในรายการ':'No toys for this age in the list yet'}</p>`}</div>
+    <p style="margin:10px 0 0"><a class="btn" href="${TSK_SHOP}" target="_blank" rel="noopener">${th?'สอบถามและสั่งซื้อทาง LINE':'Ask or order on LINE'}</a></p>
+    <p style="font-size:11.5px;color:#6b7a86;margin:6px 0 0">${th?'คำแนะนำนี้ดูจากวัยและคะแนนทักษะเท่านั้น ไม่ใช่การรักษาหรือวินิจฉัย':'Based on age and skill scores only. Not a diagnosis or treatment.'}</p>`;
+    box.querySelector('#tskAge').onchange=e=>{age=+e.target.value;draw()};
+  };
+  draw();
+}
 function renderResultExtras(){
+  tskDevBox();
   const ageEl = document.getElementById('resultAgeContext');
   const r = lastResult;
   const ageOpt = (AGE_OPTIONS[lang][currentTest] && ageIdx!=null) ? AGE_OPTIONS[lang][currentTest][ageIdx] : null;
