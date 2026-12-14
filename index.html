@@ -2671,10 +2671,10 @@ function tskDevBox(){
   const code='TSKD1.'+src+'.'+['FM','EF','LG','LN','CR','SE'].map(k=>o[k]==null?'x':o[k]).join('-');
   try{const h=JSON.parse(localStorage.getItem('tsk-hub')||'{}');h.v=1;h.dev=h.dev||{};h.dev[src]={code,at:Date.now()};localStorage.setItem('tsk-hub',JSON.stringify(h));}catch(e){}
   const th=lang==='th';
-  el.innerHTML=`<h4 style="margin:0 0 6px">${th?'🧩 ใบงานและของเล่นที่ช่วยต่อยอด':'🧩 Worksheets and toys to build on this'}</h4>
-  <p style="font-size:13px;margin:0 0 8px;color:#3C4A54">${th?'คัดลอกรหัสนี้ไปวางในแอปแบบฝึกหัด Tiny Step Kids รหัสมีแค่คะแนนทักษะ ไม่มีชื่อน้องและไม่มีผลคัดกรองอื่น':'Copy this code into the Tiny Step Kids worksheet app. It holds skill scores only, no name and no screening results.'}</p>
+  el.innerHTML=`<h4 style="margin:0 0 6px">${th?'🧩 Worksheet และของเล่นที่ช่วยต่อยอด':'🧩 Worksheets and toys to build on this'}</h4>
+  <p style="font-size:13px;margin:0 0 8px;color:#3C4A54">${th?'คัดลอกรหัสนี้ไปวางในแอป Worksheet ของครูลูกปัท รหัสมีแค่คะแนนทักษะ ไม่มีชื่อน้องและไม่มีผลคัดกรองอื่น':'Copy this code into the Tiny Step Kids worksheet app. It holds skill scores only, no name and no screening results.'}</p>
   <input type="text" readonly value="${code}" onclick="this.select();navigator.clipboard&&navigator.clipboard.writeText(this.value)" style="width:100%;box-sizing:border-box;font:700 15px monospace;padding:10px;border-radius:10px;border:1px solid #cfe3ee">
-  ${TSK_APP?`<p style="margin:10px 0 0"><a class="btn" href="${TSK_APP}#dev=${code}" target="_blank" rel="noopener">${th?'เปิดแอปแบบฝึกหัด':'Open the worksheet app'}</a></p>`:''}`;
+  ${TSK_APP?`<p style="margin:10px 0 0"><a class="btn" href="${TSK_APP}#dev=${code}" target="_blank" rel="noopener">${th?'เปิดแอป Worksheet':'Open the worksheet app'}</a></p>`:''}`;
   el.style.display='block';
   tskGifts(o);
 }
@@ -2683,6 +2683,7 @@ const TSK_TOYS=[{n:['ชุดสัมผัสเบบี้','Baby touch and
 const TSK_SHOP='https://line.me/ti/p/gGR4BdBC1w';
 function tskAgeGuess(){const r=lastResult;if(r.testId==='devmilestone')return [0.5,2,4][ageIdx]??3;if(r.testId==='cogfunction')return [3.5,9][ageIdx]??5;return 8;}
 function tskGifts(o){
+  if(window.TSK_RECS){TSK_RECS.mount(document.getElementById('tskDevBlock'),{lang,skills:o,ageY:tskAgeGuess()});return;}
   const el=document.getElementById('tskDevBlock');const th=lang==='th';
   const box=document.createElement('div');box.id='tskGift';box.style.marginTop='14px';el.appendChild(box);
   const ages=[...Array(17).keys()];let age=Math.round(tskAgeGuess());
@@ -3107,5 +3108,6 @@ document.getElementById('btnDownloadReport').onclick = async ()=>{
 /* ================= INIT ================= */
 applyStaticText();
 </script>
+<script src="https://natchanontitle-cloud.github.io/Tinystepkids-krulukpad/recs.js" defer></script>
 </body>
 </html>
