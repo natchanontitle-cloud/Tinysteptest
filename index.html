@@ -2666,7 +2666,12 @@ function tskDevScores(){
 }
 function tskDevBox(){
   const el=document.getElementById('tskDevBlock'); if(!el) return;
-  const o=tskDevScores(); if(!o){ el.style.display='none'; return; }
+  const o=tskDevScores();
+  if(!o){ /* screening tests: their result never leaves this page (PDPA); show shop picks by age and the INNR16 play style only */
+    el.innerHTML='';el.style.display='block';
+    let temper=null,ageB=null;try{const h=JSON.parse(localStorage.getItem('tsk-hub')||'{}'),c=h.temper&&h.temper.code;if(c){ageB={a:1.5,b:4,c:7.5,d:11,e:14,f:17}[c.split('.')[1]]||null;const p=c.split('.')[2].split('-');temper={};['act','ada','emo','sen','soc','per'].forEach((k,i)=>{if(p[i]&&p[i]!=='x')temper[k]=+p[i]})}}catch(e){}
+    if(window.TSK_RECS)TSK_RECS.mount(el,{lang,skills:null,temper,ageY:ageB||tskAgeGuess()});else el.style.display='none';
+    return; }
   const src=lastResult.testId==='sdq'?'sdq':instrumentVariant;
   const code='TSKD1.'+src+'.'+['FM','EF','LG','LN','CR','SE'].map(k=>o[k]==null?'x':o[k]).join('-');
   try{const h=JSON.parse(localStorage.getItem('tsk-hub')||'{}');h.v=1;h.dev=h.dev||{};h.dev[src]={code,at:Date.now()};localStorage.setItem('tsk-hub',JSON.stringify(h));}catch(e){}
