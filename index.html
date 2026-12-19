@@ -990,6 +990,9 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
     <div class="age-grid" id="ageCards"></div>
   </section>
 
+  <!-- CHILD INFO (birthdate, gender) -->
+  <section class="view" id="view-childinfo"></section>
+
   <!-- QUIZ -->
   <section class="view" id="view-quiz">
     <div class="footpath" id="footpath"></div>
@@ -2073,7 +2076,7 @@ function showView(id){
   document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
   document.getElementById('view-'+id).classList.add('active');
   document.querySelectorAll('nav.tabbar button').forEach(b=>b.classList.remove('active'));
-  const mainId = id==='instrument'||id==='ageselect'||id==='quiz'||id==='result' ? currentBase() : id;
+  const mainId = id==='instrument'||id==='ageselect'||id==='childinfo'||id==='quiz'||id==='result' ? currentBase() : id;
   document.querySelectorAll('nav.tabbar button').forEach(b=>{
     if(b.dataset.view===mainId) b.classList.add('active');
   });
@@ -2102,6 +2105,7 @@ document.querySelectorAll('[data-goto]').forEach(c=>{
 document.querySelectorAll('[data-start]').forEach(btn=>{
   btn.onclick = ()=>{
     const kind = btn.getAttribute('data-start');
+    if(window.kidStart && kidStart(kind)) return; // child tests: birthdate first (child.js)
     if(kind==='attach-child' || kind==='attach-childgen' || kind==='attach-self' || kind==='sdq' || kind==='parentmh' || kind==='familyfunc' || kind==='parentstress'){
       currentTest = kind; // single-instrument tests, no selection needed
       instrumentVariant = 'full';
@@ -2163,12 +2167,13 @@ function renderAgeCards(kind){
 function renderInstrumentCards(kind){
   const wrap = document.getElementById('instrumentCards');
   wrap.innerHTML = '';
-  INSTRUMENTS[lang][kind].forEach(inst=>{
+  INSTRUMENTS[lang][kind].filter(i=>!window.kidInstOk||kidInstOk(kind,i.id)).forEach(inst=>{
     const card = document.createElement('div');
     card.className = 'card';
     card.innerHTML = `<div class="emoji">📋</div><div><h3>${inst.name}</h3><p>${inst.desc}</p></div>`;
     card.onclick = ()=>{
       instrumentVariant = inst.id;
+      if(window.kidAfterInstrument && kidAfterInstrument(currentTest)) return;
       const ages = AGE_OPTIONS[lang][currentTest];
       if(ages && ages.length > 1){
         document.getElementById('ageSelectTitle').textContent = UI[lang].ageSelectTitleFor[currentTest];
@@ -2440,16 +2445,16 @@ function showResult(){
   if(currentTest==='adhd' || currentTest==='autism' || currentTest==='cogfunction'){
     const total = answers.reduce((a,b)=>a+b,0);
     const max = quizItems.length*3;
-    const ratio = total/max;
+    const ratio = window.wr&&CUR_CFG ? wr(0,quizItems.length) : total/max, cut = window.lvlCut ? lvlCut() : {a:0.33,b:0.66};
     let level = 'low', info = UI[lang].resultLow;
-    if(ratio>=0.66){ level='high'; info=UI[lang].resultHigh; }
-    else if(ratio>=0.33){ level='mid'; info=UI[lang].resultMid; }
+    if(ratio>=cut.b){ level='high'; info=UI[lang].resultHigh; }
+    else if(ratio>=cut.a){ level='mid'; info=UI[lang].resultMid; }
     badge.className = 'result-badge '+level;
     tagEl.textContent = info.tag;
     titleEl.textContent = info.title;
-    const desc = UI[lang].resultDescGeneric + `  (${total}/${max})`;
+    const desc = UI[lang].resultDescGeneric + `  (${total}/${max} · ${Math.round(ratio*100)}%)`;
     descEl.textContent = desc;
-    lastResult = {testName, testId:currentTest, tag:info.tag, title:info.title, desc};
+    lastResult = {testName, testId:currentTest, tag:info.tag, title:info.title, desc, pct:Math.round(ratio*100)};
     lastResult.chart = computeDomainChart();
     lastResult.gaugeRatio = ratio;
     lastResult.testId = currentTest;
@@ -2461,16 +2466,16 @@ function showResult(){
     // and set stricter, since typically-developing children usually score close to the max.
     const total = answers.reduce((a,b)=>a+b,0);
     const max = quizItems.length*2;
-    const ratio = total/max;
+    const ratio = window.wr&&CUR_CFG ? wr(0,quizItems.length) : total/max, cut = window.lvlCut ? lvlCut() : {a:0.6,b:0.85};
     let level = 'high', info = UI[lang].resultHigh;
-    if(ratio>=0.85){ level='low'; info=UI[lang].resultLow; }
-    else if(ratio>=0.6){ level='mid'; info=UI[lang].resultMid; }
+    if(ratio>=cut.b){ level='low'; info=UI[lang].resultLow; }
+    else if(ratio>=cut.a){ level='mid'; info=UI[lang].resultMid; }
     badge.className = 'result-badge '+level;
     tagEl.textContent = info.tag;
     titleEl.textContent = info.title;
-    const desc = UI[lang].resultDescGeneric + `  (${total}/${max})`;
+    const desc = UI[lang].resultDescGeneric + `  (${total}/${max} · ${Math.round(ratio*100)}%)`;
     descEl.textContent = desc;
-    lastResult = {testName, testId:currentTest, tag:info.tag, title:info.title, desc};
+    lastResult = {testName, testId:currentTest, tag:info.tag, title:info.title, desc, pct:Math.round(ratio*100)};
     lastResult.chart = computeDomainChart();
     lastResult.citation = CITATION[lang].devmilestone[instrumentVariant];
     renderAdvice(ADVICE[lang].devmilestone[level]);
@@ -2480,18 +2485,18 @@ function showResult(){
     // explicitly excludes prosocial from its "total difficulties" score.
     const total = answers.slice(0,20).reduce((a,b)=>a+b,0);
     const max = 60;
-    const ratio = total/max;
+    const ratio = window.wr&&CUR_CFG ? wr(0,20) : total/max, cut = window.lvlCut ? lvlCut() : {a:0.33,b:0.66};
     const prosocialTotal = answers.slice(20,25).reduce((a,b)=>a+b,0);
     let level = 'low', info = UI[lang].resultLow;
-    if(ratio>=0.66){ level='high'; info=UI[lang].resultHigh; }
-    else if(ratio>=0.33){ level='mid'; info=UI[lang].resultMid; }
+    if(ratio>=cut.b){ level='high'; info=UI[lang].resultHigh; }
+    else if(ratio>=cut.a){ level='mid'; info=UI[lang].resultMid; }
     badge.className = 'result-badge '+level;
     tagEl.textContent = info.tag;
     titleEl.textContent = info.title;
     const prosocialPct = Math.round(prosocialTotal/15*100);
-    const desc = UI[lang].resultDescGeneric + `  (${total}/${max})` + (lang==='th' ? ` — พฤติกรรมทางบวก (จุดแข็ง): ${prosocialPct}%` : ` — Prosocial strength: ${prosocialPct}%`);
+    const desc = UI[lang].resultDescGeneric + `  (${total}/${max} · ${Math.round(ratio*100)}%)` + (lang==='th' ? ` — พฤติกรรมทางบวก (จุดแข็ง): ${prosocialPct}%` : ` — Prosocial strength: ${prosocialPct}%`);
     descEl.textContent = desc;
-    lastResult = {testName, testId:currentTest, tag:info.tag, title:info.title, desc};
+    lastResult = {testName, testId:currentTest, tag:info.tag, title:info.title, desc, pct:Math.round(ratio*100)};
     lastResult.chart = computeDomainChart();
     lastResult.citation = CITATION[lang].sdq;
     renderAdvice(ADVICE[lang].sdq[level]);
@@ -2659,6 +2664,7 @@ function tskDevScores(){
   const o={FM:null,EF:null,LG:null,LN:null,CR:null,SE:null};
   if(r.testId==='devmilestone' && instrumentVariant==='dspm'){ o.FM=P(v[1]); o.LN=P((v[2]+v[3])/2); o.SE=P(v[4]); }
   else if(r.testId==='devmilestone' && instrumentVariant==='asq3'){ o.LN=P(v[0]); o.FM=P(v[2]); o.LG=P(v[3]); o.SE=P(v[4]); }
+  else if(r.testId==='devmilestone' && instrumentVariant==='tsk'){ TSK_AX.forEach((k,i)=>{ o[k]=P(v[i]); }); }
   else if(r.testId==='cogfunction'){ o.EF=P(1-v.reduce((a,b)=>a+b,0)/v.length); }
   else if(r.testId==='sdq'){ o.SE=P((v[4]+(1-v[3]))/2); }
   else return null;
@@ -2923,7 +2929,7 @@ function renderReportInto(wrap){
         <div style="font-size:11.5px;color:#6B7B85;font-weight:700;letter-spacing:.04em;text-transform:uppercase;">${lang==='th'?'แบบประเมิน':'Assessment'}</div>
         <div style="font-family:'Baloo 2',sans-serif;font-size:22px;color:#1F3A52;margin:3px 0 8px;">${r.testName}</div>
         ${instName ? `<div style="display:inline-block;background:#EAE4F7;color:#5B4E8C;font-size:11px;font-weight:600;padding:4px 10px;border-radius:20px;margin-right:6px;">📋 ${instName}</div>` : ''}
-        ${ageOpt ? `<div style="display:inline-block;background:#EAF6F5;color:#2E8079;font-size:11px;font-weight:600;padding:4px 10px;border-radius:20px;">📅 ${ageOpt.label} ${ageOpt.sub}</div>` : ''}
+        ${(window.kidChip&&kidChip()) || (ageOpt ? `<div style="display:inline-block;background:#EAF6F5;color:#2E8079;font-size:11px;font-weight:600;padding:4px 10px;border-radius:20px;">📅 ${ageOpt.label} ${ageOpt.sub}</div>` : '')}
       </div>
 
       ${aboutText ? `<div style="padding-bottom:14px;break-inside:avoid;">${sec('#4EB8AF','📖', lang==='th'?'เกี่ยวกับแบบประเมินนี้':'About this assessment',
@@ -3113,6 +3119,8 @@ document.getElementById('btnDownloadReport').onclick = async ()=>{
 /* ================= INIT ================= */
 applyStaticText();
 </script>
+<script src="assess-data.js"></script>
+<script src="child.js"></script>
 <script src="https://natchanontitle-cloud.github.io/Tinystepkids-krulukpad/recs.js" defer></script>
 </body>
 </html>
