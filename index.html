@@ -468,6 +468,11 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
     display:flex;align-items:center;justify-content:space-between;
   }
   .brand{display:flex;align-items:center;gap:10px;}
+  a.brand{color:inherit;text-decoration:none;}
+  .hd-right{display:flex;align-items:center;gap:8px;}
+  .hub-link{display:inline-flex;align-items:center;gap:4px;padding:6px 12px;border-radius:20px;background:var(--primary);color:white;font-size:12px;font-weight:700;text-decoration:none;white-space:nowrap;}
+  .hub-link:hover{filter:brightness(1.08);}
+  @media (max-width:420px){.hub-link [data-t="goHub"]{display:none}.hub-link{padding:6px 10px;font-size:15px}}
   .brand-mark{
     width:42px;height:42px;border-radius:50%;
     background:var(--sky) var(--logo) center/cover no-repeat;
@@ -677,16 +682,19 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
 <div id="appMain">
 
 <header>
-  <div class="brand">
+  <a class="brand" href="https://natchanontitle-cloud.github.io/Tinystepkids-krulukpad/" title="Tiny Step Kids">
     <div class="brand-mark"></div>
     <div>
       <div class="brand-name" data-t="brandName">Tiny Steps Kids</div>
       <div class="brand-sub" data-t="brandSub">แบบประเมินพัฒนาการเบื้องต้น</div>
     </div>
-  </div>
+  </a>
+  <div class="hd-right">
+  <a class="hub-link" href="https://natchanontitle-cloud.github.io/Tinystepkids-krulukpad/"><span aria-hidden="true">🏠</span> <span data-t="goHub">เว็บหลัก Tiny Step Kids</span></a>
   <div class="lang-toggle">
     <button id="btnTh">TH</button>
     <button id="btnEn">EN</button>
+  </div>
   </div>
 </header>
 
@@ -1097,7 +1105,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
 /* ================= TRANSLATIONS (static UI strings) ================= */
 const UI = {
   th: {
-    brandName:"Tiny Steps Kids", brandSub:"แบบประเมินพัฒนาการเบื้องต้น",
+    brandName:"Tiny Steps Kids", brandSub:"แบบประเมินพัฒนาการเบื้องต้น", goHub:"เว็บหลัก Tiny Step Kids",
     navHome:"หน้าแรก", navAdhd:"ADHD", navAutism:"ออทิสติก", navAttach:"ผูกพัน", navDev:"พัฒนาการ", navCog:"EF",
     modeConcern:"สอบถามจากความกังวล", modeLibrary:"คลังรวมแบบประเมิน",
     concernTitle:"มีเรื่องอะไรที่กังวลเกี่ยวกับลูกบ้าง?",
@@ -1329,7 +1337,7 @@ const UI = {
     resultDescGeneric:"ผลนี้สะท้อนสัญญาณจากคำตอบของคุณในภาพรวมเท่านั้น"
   },
   en: {
-    brandName:"Tiny Steps Kids", brandSub:"Early Developmental Screening",
+    brandName:"Tiny Steps Kids", brandSub:"Early Developmental Screening", goHub:"Tiny Step Kids home",
     navHome:"Home", navAdhd:"ADHD", navAutism:"Autism", navAttach:"Bonding", navDev:"Growth", navCog:"EF",
     modeConcern:"Ask by Concern", modeLibrary:"Assessment Library",
     concernTitle:"What are you concerned about with your child?",
