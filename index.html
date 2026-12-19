@@ -2090,6 +2090,17 @@ function showView(id){
   });
   window.scrollTo({top:0,behavior:'smooth'});
 }
+/* Deep link from the main site's one search: #t=<view> opens that test group directly */
+function openFromHash(){
+  var m=/[#&]t=([a-z]+)/.exec(location.hash||'');
+  if(!m||!document.getElementById('view-'+m[1]))return;
+  document.querySelectorAll('nav.mode-nav button').forEach(function(x){x.classList.toggle('active',x.dataset.mode==='library')});
+  document.querySelector('nav.tabbar').style.display='';
+  journeyQueue=[];journeyResults={};
+  showView(m[1]);
+}
+window.addEventListener('hashchange',openFromHash);
+setTimeout(openFromHash,0);
 function currentBase(){
   if(!currentTest) return 'home';
   if(currentTest==='adhd') return 'adhd';
