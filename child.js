@@ -358,7 +358,8 @@ tskAgeGuess = function(){ return KID.m!=null && CHILD_TESTS.includes(lastResult&
 /* ================= REPORT CARD: every finished test =================
    Shown on the result page with the age, gender, total %, strongest / weakest areas, the boy/girl
    note, and the ways to carry on with Tiny Step Kids (PDF, Tiny Smart, LINE, Messenger, shop picks).
-   A short copy goes to localStorage 'tsk-reports' on this device only (screening details never leave). */
+   A short copy goes to localStorage 'tsk-reports' on this device only (screening details never leave).
+   lv = concern level of the badge (low / mid / high); the combined result (combo.js) reads it. */
 const _origExtras = renderResultExtras;
 renderResultExtras = function(){
   const r = lastResult;
@@ -407,7 +408,7 @@ function kidReport(){
     else if(k==='line'){ if(H) H.line(); else window.open('https://line.me/ti/p/gGR4BdBC1w','_blank','noopener'); }
     else if(k==='fb'){ if(H) H.fb(); else window.open('https://m.me/tinystepkidsbykrulukpad','_blank','noopener'); }
     else if(k==='shop'){ const t=document.getElementById('tskDevBlock'); if(t&&t.style.display!=='none') t.scrollIntoView({behavior:'smooth'}); else window.open('https://natchanontitle-cloud.github.io/Tinystepkids-krulukpad/#shop','_blank','noopener'); } };
-  if(!r.saved){ r.saved=1; try{ const L=JSON.parse(localStorage.getItem('tsk-reports')||'[]'); L.unshift({at:Date.now(), test:r.testId, set:assessKey(), tag:r.tag, pct, ageM:r.kid?r.kid.m:null, g:r.kid?r.kid.g:null}); localStorage.setItem('tsk-reports', JSON.stringify(L.slice(0,30))); }catch(e){} }
+  if(!r.saved){ r.saved=1; try{ const L=JSON.parse(localStorage.getItem('tsk-reports')||'[]'); const bc=(document.getElementById('resultBadge')||{}).className||'', lv=/\bhigh\b/.test(bc)?'high':/\bmid\b/.test(bc)?'mid':/\blow\b/.test(bc)?'low':''; L.unshift({at:Date.now(), test:r.testId, v:instrumentVariant||'', lv, set:assessKey(), tag:r.tag, pct, ageM:r.kid?r.kid.m:null, g:r.kid?r.kid.g:null}); localStorage.setItem('tsk-reports', JSON.stringify(L.slice(0,30))); }catch(e){} }
 }
 
 /* language switch while on the child form */
